@@ -1,0 +1,62 @@
+# setup-plorca: Plorca の CLI (plorca) を、つなぐ Plorca 自身から取って入れ、名乗れるようにする (docs/cicd.md)。
+#
+#   - CLI は Plorca の API の GET /v1/cli/<os>/<arch> から、TLS で取る。応答の Repr-Digest (RFC 9530 の sha-256) と
+#     取った中身の SHA-256 が合わなければ入れない (Plorca は自分の版と同じ CLI を、イメージに入れた一覧と照らしてから配る)
+#   - 名乗り方は aws-actions/configure-aws-credentials と同じ形: client-secret があれば client credentials、なければ
+#     GitHub Actions の OIDC の名札を client_assertion にして Keycloak (26.6 からの federated-jwt) に名乗る。
+#     OIDC のときはジョブに permissions: id-token: write が要る。名札とトークンは CLI がその都度取る (Keycloak のトークンは 5 分)
+#   - 設定は RUNNER_TEMP の下に置き (ジョブの始めと終わりにランナーが空にする)、後の step には PLORCA_CONFIG と PATH で渡す
+#   - registry-login: true なら、Docker の設定の credHelpers に docker-credential-plorca を足す (docker・podman・crane が使う)
+#
+# composite (bash と curl) にした理由: 動かすのは「取る・確かめる・置く」だけで、名乗りやトークンの扱いは CLI (Go) が持つ。
+# JavaScript の Action にすると、Node の依存 (@actions/core など) とその組み立て物 (dist/) をこのリポジトリで持ち続けることになる
+name: setup-plorca
+description: Install the plorca CLI from your Plorca server (digest-verified) and configure authentication
+inputs:
+  server:
+    description: Plorca API URL (https://api.<domain>)
+    required: true
+  project:
+    description: Plorca project
+    required: true
+  issuer:
+    description: Authorization server (Keycloak realm URL, e.g. https://auth.<domain>/realms/plorca)
+    required: true
+  client-id:
+    description: Keycloak client ID of the project's ServiceAccount
+    required: true
+  client-secret:
+    description: Client secret. If omitted, the GitHub Actions OIDC token is used as client_assertion (needs id-token write permission)
+    required: false
+    default: ""
+  audience:
+    description: Audience of the GitHub OIDC token (default is the issuer, which Keycloak expects)
+    required: false
+    default: ""
+  registry-login:
+    description: Configure docker-credential-plorca for the Plorca registry (true or false)
+    required: false
+    default: "false"
+  registry:
+    description: Plorca registry host (default is the name the server reports)
+    required: false
+    default: ""
+outputs:
+  version:
+    description: Installed plorca version (same as the server)
+    value: ${{ steps.setup.outputs.version }}
+runs:
+  using: composite
+  steps:
+    - id: setup
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/setup.sh"'
+      env:
+        INPUT_SERVER: ${{ inputs.server }}
+        INPUT_PROJECT: ${{ inputs.project }}
+        INPUT_ISSUER: ${{ inputs.issuer }}
+        INPUT_CLIENT_ID: ${{ inputs.client-id }}
+        INPUT_CLIENT_SECRET: ${{ inputs.client-secret }}
+        INPUT_AUDIENCE: ${{ inputs.audience }}
+        INPUT_REGISTRY_LOGIN: ${{ inputs.registry-login }}
+        INPUT_REGISTRY: ${{ inputs.registry }}
