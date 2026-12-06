@@ -73,9 +73,9 @@ build → push → 時刻認証局のタイムスタンプ付きの keyless の�
   - リリースごとにタグ `vX.Y.Z` を付けます。
   - 大きい版のタグ (`v1`) は、最新の `v1.Y.Z` を指します。
 - リリースごとに、写した元の Plorca のコミットを書きます。元の中身 (と試験) は、Plorca のリポジトリの `actions/setup-plorca/` にあります。
-- リリースのコミットの SHA は、次で分かります。
+- リリースのコミットの SHA は、次で分かります (`^{}` を付けるとコミットを指す。付けないと注釈付きのタグそのものの SHA になる)。
   ```sh
-  git ls-remote https://github.com/siracusa-hq/setup-plorca refs/tags/v1.0.0
+  git ls-remote https://github.com/siracusa-hq/setup-plorca 'refs/tags/v1.0.0^{}'
   ```
 
 ## ライセンス

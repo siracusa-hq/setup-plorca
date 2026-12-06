@@ -71,9 +71,9 @@ A full example (build, push, keyless signing with a timestamp authority, `plorca
 
 - Releases follow [Semantic Versioning](https://semver.org/). Each release has a tag `vX.Y.Z`, and the major tag (`v1`) points to the latest `v1.Y.Z`.
 - Each release states the Plorca commit it was copied from. The source of truth (and its tests) lives in the Plorca repository under `actions/setup-plorca/`.
-- To get the commit SHA of a release:
+- To get the commit SHA of a release (the `^{}` line is the commit; without it you get the annotated tag object):
   ```sh
-  git ls-remote https://github.com/siracusa-hq/setup-plorca refs/tags/v1.0.0
+  git ls-remote https://github.com/siracusa-hq/setup-plorca 'refs/tags/v1.0.0^{}'
   ```
 
 ## License
